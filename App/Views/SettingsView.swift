@@ -12,6 +12,9 @@ struct SettingsView: View {
             GeneralSettingsView()
                 .tabItem { Label("General", systemImage: "gearshape") }
                 .tag(Tab.general)
+            MiniDashboardSettingsView()
+                .tabItem { Label("Dashboard", systemImage: "square.grid.2x2") }
+                .tag(Tab.dashboard)
         }
         .frame(width: 600, height: 560)
     }

@@ -1,3 +1,4 @@
 // Which features this build includes. `scripts/make-edition` writes a cut-down list (and removes
 // the code of features it leaves out).
-MACSERV_FEATURES = 
+//   DASHBOARD        The web dashboard: tiles for the apps and the server's status, on the local network
+MACSERV_FEATURES = DASHBOARD

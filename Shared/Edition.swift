@@ -16,6 +16,7 @@ enum Edition {
     /// conditions Help's `#if` lines and `requires:` use.
     static var conditions: Set<String> {
         var found = Set<String>()
+        found.insert("DASHBOARD")
         if approvedApps == nil { found.insert("ALL_APPS") }
         if communityProfiles { found.insert("COMMUNITY_APPS") }
         return found

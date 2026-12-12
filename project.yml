@@ -85,6 +85,7 @@ targets:
       - path: App/Services/PostgreSQL/Config
       - path: App/Services/Valkey/Config
       - path: App/Services/Containers/Config
+      - path: App/Dashboard/Config
       - path: App/Tasks/Config
       - path: App/Apps/Config
       - path: App/BuiltIn/SystemInfo.swift

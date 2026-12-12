@@ -1,6 +1,6 @@
 {
   "system_services": false,
-  "features": [],
+  "features": ["DASHBOARD"],
   "approved_apps": ["docmost"],
   "community_profiles": false,
   "project_replace": [
