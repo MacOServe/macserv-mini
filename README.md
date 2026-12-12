@@ -11,3 +11,14 @@ A small, sandboxed web and app server for your Mac, made for the Mac App Store. 
 - **Dev server:** a local web server with PHP and a database, for building sites.
 
 Everything runs as you, inside the app's sandbox, from folders you pick.
+
+## Trying the spike
+
+```sh
+scripts/fetch-caddy.sh        # downloads and checks the pinned Caddy into Vendor/
+xcodegen generate
+xcodebuild -scheme MacServeMini -configuration Debug -derivedDataPath build build
+open "build/Build/Products/Debug/MacServe Mini.app"
+```
+
+Choose a folder, press Start, and open http://localhost:8080/. The app and Caddy are both sandboxed (`Config/*.entitlements`); Caddy is embedded and signed by `scripts/embed-caddy.sh`.
