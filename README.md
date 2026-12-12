@@ -31,4 +31,6 @@ xcodebuild -scheme MacServ -configuration Debug -derivedDataPath build build
 open "build/Build/Products/Debug/MacServe Mini.app"
 ```
 
+`Mini/smoke-test.sh` checks, without clicking, that the built app serves a website and its dashboard from inside the sandbox.
+
 In the app, open **Web**, then **Settings**, and add a folder as a website. Start it from the Web page and open the address shown.

@@ -1,0 +1,50 @@
+#!/bin/bash
+# Checks the built app serves a website and its dashboard from inside the sandbox, with no clicking:
+# it seeds a website and the dashboard in the app's container, opens the app, and fetches the pages.
+# The website is a folder inside the container (a folder you choose needs the open panel).
+#
+#   Mini/smoke-test.sh [path to MacServe Mini.app]    (default: the Debug build)
+#
+# It removes what it added, and quits the app, when it's done.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+APP="${1:-build/Build/Products/Debug/MacServe Mini.app}"
+BUNDLE=com.macserv.mini
+CONTAINER=~/Library/Containers/$BUNDLE/Data
+SUPPORT="$CONTAINER/Library/Application Support/MacServ"
+PREFS="$CONTAINER/Library/Preferences/$BUNDLE.plist"
+PORT=8099
+failed=0
+
+quit() { pkill -f "MacServe Mini.app/Contents/MacOS" 2>/dev/null || true; sleep 2; }
+cleanup() {
+  quit
+  rm -rf "$SUPPORT/sites.json" "$SUPPORT/dashboard-mini.json" "$SUPPORT/dashboard" "$SUPPORT/Caddyfile"
+  [ -f "$PREFS" ] && plutil -remove servicesRunning "$PREFS" 2>/dev/null || true
+  killall cfprefsd 2>/dev/null || true
+}
+check() { # description, command
+  if eval "$2" >/dev/null 2>&1; then echo "ok   $1"; else echo "FAIL $1"; failed=1; fi
+}
+trap cleanup EXIT
+
+[ -d "$APP" ] || { echo "No app at $APP; build it first." >&2; exit 2; }
+quit
+open "$APP"; sleep 3; quit    # makes the container if it's new
+mkdir -p "$SUPPORT/dashboard/www"
+echo "<h1>smoke test</h1>" > "$SUPPORT/dashboard/www/index.html"
+ID=$(uuidgen)
+echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true}]" > "$SUPPORT/sites.json"
+echo "{\"websiteID\":\"$ID\",\"port\":$PORT,\"title\":\"Smoke test\"}" > "$SUPPORT/dashboard-mini.json"
+plutil -insert servicesRunning -json '["com.macserv.mini.caddy"]' "$PREFS" 2>/dev/null \
+  || plutil -replace servicesRunning -json '["com.macserv.mini.caddy"]' "$PREFS"
+killall cfprefsd 2>/dev/null || true
+open "$APP"
+for _ in $(seq 1 20); do curl -sf -m 2 "http://127.0.0.1:$PORT/live/status.json" >/dev/null && break; sleep 1; done
+
+check "the web server answers inside the sandbox" "curl -sf -m 3 http://127.0.0.1:$PORT/"
+check "the dashboard page is written" "curl -sf -m 3 http://127.0.0.1:$PORT/ | grep -q '<html'"
+check "the dashboard's content is written" "curl -sf -m 3 http://127.0.0.1:$PORT/macserv.json | grep -q 'Smoke test'"
+sleep 3
+check "the status is written, with the service running" "curl -sf -m 3 http://127.0.0.1:$PORT/live/status.json | grep -q '\"caddy\":\"running\"'"
+exit $failed
