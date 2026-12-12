@@ -26,3 +26,20 @@ if [ -x "$SRCROOT/Vendor/valkey-server" ]; then
 else
   rm -f "$dest/valkey-server"
 fi
+
+# PostgreSQL (Mini/fetch-postgres.sh), if it was built: a folder (bin, lib, share) in Resources, every program in it signed
+# to run inside the sandbox. The app offers PostgreSQL only when it's in here.
+rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/postgres"
+if [ -x "$SRCROOT/Vendor/postgres/bin/postgres" ]; then
+  pg="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/postgres"
+  cp -R "$SRCROOT/Vendor/postgres" "$pg"
+  # Programs and libraries signed by one real identity trust each other; ad-hoc signed ones (local builds) need library validation off.
+  pg_entitlements="$SRCROOT/Mini/Caddy.entitlements"
+  [ "$identity" = "-" ] && pg_entitlements="$SRCROOT/Mini/Postgres-adhoc.entitlements"
+  find "$pg" -type f \( -perm -u+x -o -name '*.dylib' -o -name '*.so' \) | while read -r file; do
+    if file "$file" | grep -q "Mach-O"; then
+      codesign --force --sign "$identity" --identifier "$PRODUCT_BUNDLE_IDENTIFIER.postgres.$(basename "$file")" \
+        --entitlements "$pg_entitlements" --options runtime $timestamp "$file"
+    fi
+  done
+fi

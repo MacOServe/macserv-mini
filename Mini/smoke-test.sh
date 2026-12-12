@@ -21,7 +21,7 @@ cleanup() {
   quit
   pkill -x caddy 2>/dev/null || true
   pkill -f 'valkey-server 127.0.0.1:6399' 2>/dev/null || true
-  rm -rf "$SUPPORT/data" "$SUPPORT/config" "$SUPPORT/valkey" "$SUPPORT/valkey.json" "$SUPPORT/sites.json" "$SUPPORT/site-logins.json" "$SUPPORT/dashboard-mini.json" "$SUPPORT/dashboard" "$SUPPORT/Caddyfile"
+  rm -rf "$SUPPORT/data" "$SUPPORT/config" "$SUPPORT/valkey" "$SUPPORT/valkey.json" "$SUPPORT/postgresql" "$SUPPORT/postgresql.json" "$SUPPORT/sites.json" "$SUPPORT/site-logins.json" "$SUPPORT/dashboard-mini.json" "$SUPPORT/dashboard" "$SUPPORT/Caddyfile"
   [ -f "$PREFS" ] && plutil -remove servicesRunning "$PREFS" 2>/dev/null || true
   killall cfprefsd 2>/dev/null || true
 }
@@ -52,8 +52,10 @@ echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$POR
 echo "{\"websiteID\":\"$ID\",\"port\":$PORT,\"title\":\"Smoke test\"}" > "$SUPPORT/dashboard-mini.json"
 VALKEY=""
 [ -x "$APP/Contents/Helpers/valkey-server" ] && VALKEY=',"com.macserv.mini.valkey"' && echo '{"port":6399}' > "$SUPPORT/valkey.json"
-plutil -insert servicesRunning -json "[\"com.macserv.mini.caddy\"$VALKEY]" "$PREFS" 2>/dev/null \
-  || plutil -replace servicesRunning -json "[\"com.macserv.mini.caddy\"$VALKEY]" "$PREFS"
+POSTGRES=""
+[ -x "$APP/Contents/Resources/postgres/bin/postgres" ] && POSTGRES=',"com.macserv.mini.postgresql"' && echo '{"port":5499}' > "$SUPPORT/postgresql.json"
+plutil -insert servicesRunning -json "[\"com.macserv.mini.caddy\"$VALKEY$POSTGRES]" "$PREFS" 2>/dev/null \
+  || plutil -replace servicesRunning -json "[\"com.macserv.mini.caddy\"$VALKEY$POSTGRES]" "$PREFS"
 killall cfprefsd 2>/dev/null || true
 open "$APP"
 for _ in $(seq 1 20); do curl -sf -m 2 "http://127.0.0.1:$PORT/live/status.json" >/dev/null && break; sleep 1; done
@@ -86,6 +88,13 @@ if [ -n "$VALKEY" ]; then
   check "Valkey answers PING with its password" "ask 'AUTH $PW\\r\\nPING\\r\\n' | grep -q PONG"
   check "Valkey refuses a connection without the password" "ask 'PING\\r\\n' | grep -q NOAUTH"
   check "Valkey is running as one process" "[ \$(vcount) = 1 ]"
+fi
+# PostgreSQL, when it's in the app: it sets up its data folder, then answers its protocol.
+if [ -n "$POSTGRES" ]; then
+  for _ in $(seq 1 40); do [ -f "$SUPPORT/postgresql/data/postmaster.pid" ] && break; sleep 1; done
+  sleep 2
+  check "PostgreSQL made its data folder" "[ -f '$SUPPORT/postgresql/data/PG_VERSION' ]"
+  check "PostgreSQL answers its protocol" "printf '\\0\\0\\0\\10\\4\\322\\26\\57' | nc -w 2 127.0.0.1 5499 | head -c1 | grep -q '[NS]'"
 fi
 # Quitting stops the web server, and so does the app being force-quit (a watchdog in the job notices).
 count() { pgrep -x caddy | wc -l | tr -d ' '; }
