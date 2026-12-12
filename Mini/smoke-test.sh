@@ -43,7 +43,8 @@ fi
 SECURE=8098
 LOCKED=$(uuidgen)
 HASH=$(printf 'secret\nsecret\n' | Vendor/caddy hash-password 2>/dev/null || printf 'secret\nsecret\n' | Vendor/frankenphp hash-password)
-echo "{\"$LOCKED\":{\"user\":\"smoke\",\"hash\":\"$HASH\"}}" > "$SUPPORT/site-logins.json"
+# (Swift writes a dictionary keyed by UUID as a flat array: key, value, key, value.)
+echo "[\"$LOCKED\",{\"user\":\"smoke\",\"hash\":\"$HASH\"}]" > "$SUPPORT/site-logins.json"
 echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"port\":8097,\"isEnabled\":true,\"proxyTarget\":\"http://127.0.0.1:$PORT\",\"address\":\"127.0.0.1\"},{\"id\":\"$LOCKED\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8096,\"isEnabled\":true,\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
 echo "{\"websiteID\":\"$ID\",\"port\":$PORT,\"title\":\"Smoke test\"}" > "$SUPPORT/dashboard-mini.json"
 plutil -insert servicesRunning -json '["com.macserv.mini.caddy"]' "$PREFS" 2>/dev/null \
