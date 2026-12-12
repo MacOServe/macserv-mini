@@ -1,5 +1,6 @@
 {
   "system_services": false,
+  "product_name": "MacServe Mini",
   "features": ["DASHBOARD"],
   "approved_apps": ["docmost"],
   "community_profiles": false,

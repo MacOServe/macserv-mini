@@ -70,20 +70,6 @@ struct RootView: View {
                 ActivityView()
             }
         }
-        .alert("Move MacServ to your Applications folder?", isPresented: $offerMove) {
-            Button("Move to Applications") {
-                do { try ApplicationsFolder.moveAndRelaunch() } catch { moveError = error.localizedDescription }
-            }
-            Button("Not Now", role: .cancel) {}
-        } message: {
-            Text("MacServ works best from Applications: its helper's approval is tied to where MacServ is, so moving it later means approving it again.")
-        }
-        .alert("MacServ couldn't move itself", isPresented: Binding(get: { moveError != nil }, set: { if !$0 { moveError = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text("\(moveError ?? "") Drag MacServ to Applications in the Finder instead.")
-        }
-        .onAppear { offerMove = ApplicationsFolder.shouldOfferMove }
     }
 }
 

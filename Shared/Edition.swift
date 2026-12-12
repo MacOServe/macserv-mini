@@ -10,6 +10,11 @@ enum Edition {
     /// Load app profiles from the profiles repository.
     static let communityProfiles = false
 
+    /// What the app is called on screen. A fork or edition changes this (make-edition's "product_name").
+    static let productName = "MacServe Mini"
+    /// True where the root helper and Homebrew do the work (the full edition); false in the sandboxed one.
+    static let usesSystemServices = false
+
     static func allows(_ appID: String) -> Bool { approvedApps?.contains(appID) ?? true }
 
     /// The features compiled in, plus ALL_APPS (no approved list) and COMMUNITY_APPS: the
