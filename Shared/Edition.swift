@@ -11,7 +11,7 @@ enum Edition {
     static let communityProfiles = false
 
     /// What the app is called on screen. A fork or edition changes this (make-edition's "product_name").
-    static let productName = "MacServe Mini"
+    static let productName = "MacServ Mini"
     /// True where the root helper and Homebrew do the work (the full edition); false in the sandboxed one.
     static let usesSystemServices = false
 

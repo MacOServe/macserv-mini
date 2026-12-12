@@ -168,7 +168,6 @@ struct ServiceDetailView: View {
             Section("About") {
                 Text(controller.module.summary)
             }
-            packages
             Section("Processes") {
                 if controller.daemonStatuses.isEmpty {
                     Text(model.host.isReady ? "No information yet." : "Enable the helper to see process status.")

@@ -1,4 +1,4 @@
-# MacServe Mini
+# MacServ Mini
 
 A small, sandboxed web and app server for your Mac, made for the Mac App Store. The companion to [MacServ](https://github.com/MacOServe/macserv), without the system-wide parts: no root helper, no Homebrew, no containers.
 
@@ -28,7 +28,7 @@ What's specific to Mini lives in `Mini/` (entitlements, and the scripts that fet
 Mini/fetch-engine.sh          # downloads and checks the pinned FrankenPHP (Caddy with PHP) into Vendor/
 xcodegen generate
 xcodebuild -scheme MacServ -configuration Debug -derivedDataPath build build
-open "build/Build/Products/Debug/MacServe Mini.app"
+open "build/Build/Products/Debug/MacServ Mini.app"
 ```
 
 The web server in the app is FrankenPHP (about 210 MB), which gives each website a **Run PHP** switch. `MINI_ENGINE=caddy` (for both `Mini/fetch-engine.sh` and the build) uses plain Caddy instead, about 40 MB and no PHP, which the app notices and then hides the switch.

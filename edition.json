@@ -1,17 +1,55 @@
 {
   "system_services": false,
-  "product_name": "MacServe Mini",
-  "features": ["DASHBOARD"],
-  "approved_apps": ["docmost"],
+  "product_name": "MacServ Mini",
+  "features": [
+    "DASHBOARD"
+  ],
+  "approved_apps": [
+    "docmost"
+  ],
   "community_profiles": false,
   "project_replace": [
     [
       "    dependencies:\n      - package: Yams\n    settings:\n      base:\n        PRODUCT_BUNDLE_IDENTIFIER: com.macserv.MacServ\n        PRODUCT_NAME: MacServ\n",
-      "    dependencies:\n      - package: Yams\n    postCompileScripts:\n      - name: Embed Caddy\n        script: '\"$SRCROOT/Mini/embed-caddy.sh\"'\n        basedOnDependencyAnalysis: false\n    settings:\n      base:\n        PRODUCT_BUNDLE_IDENTIFIER: com.macserv.mini\n        PRODUCT_NAME: MacServe Mini\n        CODE_SIGN_ENTITLEMENTS: Mini/App.entitlements\n        # The embed script signs Caddy, which needs the keychain; a sandboxed script can't.\n        ENABLE_USER_SCRIPT_SANDBOXING: NO\n"
+      "    dependencies:\n      - package: Yams\n    postCompileScripts:\n      - name: Embed Caddy\n        script: '\"$SRCROOT/Mini/embed-caddy.sh\"'\n        basedOnDependencyAnalysis: false\n    settings:\n      base:\n        PRODUCT_BUNDLE_IDENTIFIER: com.macserv.mini\n        PRODUCT_NAME: MacServ Mini\n        CODE_SIGN_ENTITLEMENTS: Mini/App.entitlements\n        # The embed script signs Caddy, which needs the keychain; a sandboxed script can't.\n        ENABLE_USER_SCRIPT_SANDBOXING: NO\n"
     ],
-    ["INFOPLIST_KEY_CFBundleDisplayName: MacServ\n", "INFOPLIST_KEY_CFBundleDisplayName: MacServe Mini\n"],
-    ["MARKETING_VERSION: 1.0.0-beta.3", "MARKETING_VERSION: 0.1.0"],
-    ["CURRENT_PROJECT_VERSION: 8", "CURRENT_PROJECT_VERSION: 1"]
+    [
+      "INFOPLIST_KEY_CFBundleDisplayName: MacServ\n",
+      "INFOPLIST_KEY_CFBundleDisplayName: MacServ Mini\n"
+    ],
+    [
+      "MARKETING_VERSION: 1.0.0-beta.3",
+      "MARKETING_VERSION: 0.1.0"
+    ],
+    [
+      "CURRENT_PROJECT_VERSION: 8",
+      "CURRENT_PROJECT_VERSION: 1"
+    ]
   ],
-  "keep": ["Vendor", "README.md", "PLAN.md", "LICENSE", ".gitignore", "Mini", "edition.json"]
+  "keep": [
+    "Vendor",
+    "README.md",
+    "PLAN.md",
+    "LICENSE",
+    ".gitignore",
+    "Mini",
+    "edition.json"
+  ],
+  "leave_out": [
+    "App/Tasks/",
+    "App/Backups/",
+    "Shared/BuiltInServices.swift",
+    "Shared/DirectorySpec.swift",
+    "Shared/PowerSpec.swift",
+    "Tests/BuiltInTests.swift",
+    "Tests/ContainerTests.swift",
+    "Tests/DatabaseServicesTests.swift",
+    "Tests/DirectoryTests.swift",
+    "Tests/MariaDBTests.swift",
+    "Tests/PowerTests.swift",
+    "Tests/BackupTests.swift",
+    "Tests/TaskTests.swift",
+    "Tests/ReviewFixesTests.swift",
+    "Tests/SafeFilesTests.swift"
+  ]
 }

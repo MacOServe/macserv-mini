@@ -31,7 +31,7 @@ Containers, SMB/AFP/Time Machine, users and directory services, Homebrew managem
 - Which engine per area (Caddy vs nginx; MariaDB vs Postgres), and the size of the bundle.
 - Can each bundled app run unmodified in the sandbox (writes, child processes, sockets)? Test one at a time.
 - Sharing code with MacServ: a Swift package for the views, dashboard and catalogue parser, or copy first and extract later.
-- Name and bundle ID (working name: MacServe Mini).
+- Name and bundle ID (working name: MacServ Mini).
 - ~~Daily check for package updates~~: removed from Mini's Settings (no Homebrew packages). App updates come through the App Store, so Mini has no update check of its own.
 
 ## First step: a spike

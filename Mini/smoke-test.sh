@@ -3,12 +3,12 @@
 # it seeds a website and the dashboard in the app's container, opens the app, and fetches the pages.
 # The website is a folder inside the container (a folder you choose needs the open panel).
 #
-#   Mini/smoke-test.sh [path to MacServe Mini.app]    (default: the Debug build)
+#   Mini/smoke-test.sh [path to MacServ Mini.app]    (default: the Debug build)
 #
 # It removes what it added, and quits the app, when it's done.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APP="${1:-build/Build/Products/Debug/MacServe Mini.app}"
+APP="${1:-build/Build/Products/Debug/MacServ Mini.app}"
 BUNDLE=com.macserv.mini
 CONTAINER=~/Library/Containers/$BUNDLE/Data
 SUPPORT="$CONTAINER/Library/Application Support/MacServ"
@@ -16,7 +16,7 @@ PREFS="$CONTAINER/Library/Preferences/$BUNDLE.plist"
 PORT=8099
 failed=0
 
-quit() { pkill -f "MacServe Mini.app/Contents/MacOS" 2>/dev/null || true; sleep 2; }
+quit() { pkill -f "MacServ Mini.app/Contents/MacOS" 2>/dev/null || true; sleep 2; }
 cleanup() {
   quit
   pkill -x caddy 2>/dev/null || true
@@ -60,11 +60,11 @@ fi
 # Quitting stops the web server, and so does the app being force-quit (a watchdog in the job notices).
 count() { pgrep -x caddy | wc -l | tr -d ' '; }
 check "one web server is running" "[ $(count) = 1 ]"
-osascript -e 'tell application "MacServe Mini" to quit' >/dev/null 2>&1 || pkill -TERM -f "MacServe Mini.app/Contents/MacOS"
+osascript -e 'tell application "MacServ Mini" to quit' >/dev/null 2>&1 || pkill -TERM -f "MacServ Mini.app/Contents/MacOS"
 sleep 3
 check "quitting the app stops the web server" "[ $(count) = 0 ]"
 open "$APP"; sleep 6
-pkill -9 -f "MacServe Mini.app/Contents/MacOS"; sleep 4
+pkill -9 -f "MacServ Mini.app/Contents/MacOS"; sleep 4
 check "force-quitting the app stops the web server too" "[ $(count) = 0 ]"
 open "$APP"; sleep 8
 check "the next launch starts exactly one web server" "[ $(count) = 1 ]"
