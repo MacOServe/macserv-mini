@@ -20,7 +20,7 @@ quit() { pkill -f "MacServ Mini.app/Contents/MacOS" 2>/dev/null || true; sleep 2
 cleanup() {
   quit
   pkill -x caddy 2>/dev/null || true
-  rm -rf "$SUPPORT/data" "$SUPPORT/config" "$SUPPORT/sites.json" "$SUPPORT/dashboard-mini.json" "$SUPPORT/dashboard" "$SUPPORT/Caddyfile"
+  rm -rf "$SUPPORT/data" "$SUPPORT/config" "$SUPPORT/sites.json" "$SUPPORT/site-logins.json" "$SUPPORT/dashboard-mini.json" "$SUPPORT/dashboard" "$SUPPORT/Caddyfile"
   [ -f "$PREFS" ] && plutil -remove servicesRunning "$PREFS" 2>/dev/null || true
   killall cfprefsd 2>/dev/null || true
 }
@@ -41,7 +41,10 @@ if grep -q frankenphp "$APP/Contents/Resources/engine.txt" 2>/dev/null; then
   echo '<?php echo 6 * 7, " ", session_save_path();' > "$SUPPORT/dashboard/www/t.php"
 fi
 SECURE=8098
-echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"port\":8097,\"isEnabled\":true,\"proxyTarget\":\"http://127.0.0.1:$PORT\",\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
+LOCKED=$(uuidgen)
+HASH=$(printf 'secret\nsecret\n' | Vendor/caddy hash-password 2>/dev/null || printf 'secret\nsecret\n' | Vendor/frankenphp hash-password)
+echo "{\"$LOCKED\":{\"user\":\"smoke\",\"hash\":\"$HASH\"}}" > "$SUPPORT/site-logins.json"
+echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"port\":8097,\"isEnabled\":true,\"proxyTarget\":\"http://127.0.0.1:$PORT\",\"address\":\"127.0.0.1\"},{\"id\":\"$LOCKED\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8096,\"isEnabled\":true,\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
 echo "{\"websiteID\":\"$ID\",\"port\":$PORT,\"title\":\"Smoke test\"}" > "$SUPPORT/dashboard-mini.json"
 plutil -insert servicesRunning -json '["com.macserv.mini.caddy"]' "$PREFS" 2>/dev/null \
   || plutil -replace servicesRunning -json '["com.macserv.mini.caddy"]' "$PREFS"
@@ -65,6 +68,10 @@ check "the authority's certificate was made" "[ -f '$ROOT' ]"
 check "HTTPS is trusted with that certificate" "curl -sf -m 5 --cacert '$ROOT' https://localhost:$SECURE/"
 # A forwarding website passes requests on to another program (here, the first website).
 check "a forwarding website reaches the other program" "curl -sf -m 5 http://127.0.0.1:8097/macserv.json | grep -q 'Smoke test'"
+# A website with a password refuses visitors without it.
+check "a website with a password refuses a visitor without it" "[ \"\$(curl -s -o /dev/null -w '%{http_code}' -m 5 http://127.0.0.1:8096/)\" = 401 ]"
+check "and lets in the right user name and password" "curl -sf -m 5 -u smoke:secret http://127.0.0.1:8096/"
+check "and refuses a wrong password" "[ \"\$(curl -s -o /dev/null -w '%{http_code}' -m 5 -u smoke:wrong http://127.0.0.1:8096/)\" = 401 ]"
 # Quitting stops the web server, and so does the app being force-quit (a watchdog in the job notices).
 count() { pgrep -x caddy | wc -l | tr -d ' '; }
 check "one web server is running" "[ $(count) = 1 ]"
