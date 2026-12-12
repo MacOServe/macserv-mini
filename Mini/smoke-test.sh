@@ -48,7 +48,7 @@ LOCKED=$(uuidgen)
 HASH=$(printf 'secret\nsecret\n' | Vendor/caddy hash-password 2>/dev/null || printf 'secret\nsecret\n' | Vendor/frankenphp hash-password)
 # (Swift writes a dictionary keyed by UUID as a flat array: key, value, key, value.)
 echo "[\"$LOCKED\",{\"user\":\"smoke\",\"hash\":\"$HASH\"}]" > "$SUPPORT/site-logins.json"
-echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"port\":8097,\"isEnabled\":true,\"proxyTarget\":\"http://127.0.0.1:$PORT\",\"address\":\"127.0.0.1\"},{\"id\":\"$LOCKED\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8096,\"isEnabled\":true,\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
+echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"port\":8097,\"isEnabled\":true,\"proxyTarget\":\"http://127.0.0.1:$PORT\",\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8095,\"isEnabled\":true,\"domainName\":\"smoke.localhost\",\"address\":\"127.0.0.1\"},{\"id\":\"$LOCKED\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8096,\"isEnabled\":true,\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
 echo "{\"websiteID\":\"$ID\",\"port\":$PORT,\"title\":\"Smoke test\"}" > "$SUPPORT/dashboard-mini.json"
 VALKEY=""
 [ -x "$APP/Contents/Helpers/valkey-server" ] && VALKEY=',"com.macserv.mini.valkey"' && echo '{"port":6399}' > "$SUPPORT/valkey.json"
@@ -96,6 +96,9 @@ if [ -n "$POSTGRES" ]; then
   check "PostgreSQL made its data folder" "[ -f '$SUPPORT/postgresql/data/PG_VERSION' ]"
   check "PostgreSQL answers its protocol" "printf '\\0\\0\\0\\10\\4\\322\\26\\57' | nc -w 2 127.0.0.1 5499 | head -c1 | grep -q '[NS]'"
 fi
+# A website with a host name answers to that name only.
+check "a host-named website answers to its name" "curl -sf -m 5 http://smoke.localhost:8095/macserv.json | grep -q 'Smoke test'"
+check "and not to other names" "! curl -sf -m 5 http://127.0.0.1:8095/macserv.json | grep -q 'Smoke test'"
 # Quitting stops the web server, and so does the app being force-quit (a watchdog in the job notices).
 count() { pgrep -x caddy | wc -l | tr -d ' '; }
 check "one web server is running" "[ $(count) = 1 ]"
