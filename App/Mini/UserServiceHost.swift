@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import Observation
 
@@ -41,8 +42,10 @@ final class UserServiceHost: ServiceHost {
         if job.process?.isRunning == true { return }
         guard let executable = job.spec.programArguments.first else { throw MacServError("No program given for \(label).") }
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = Array(job.spec.programArguments.dropFirst())
+        // The job runs under a small shell that stops it if the app goes away without stopping it (a
+        // crash, or being force-quit): a sandboxed app can't signal such a leftover on the next launch.
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", Self.watchdog, "sh", String(getpid()), executable] + Array(job.spec.programArguments.dropFirst())
         process.environment = ProcessInfo.processInfo.environment.merging(job.spec.environment) { _, new in new }
         if let directory = job.spec.workingDirectory { process.currentDirectoryURL = URL(fileURLWithPath: directory) }
         let log = try Self.openLog(for: label)
@@ -87,6 +90,16 @@ final class UserServiceHost: ServiceHost {
     func stopAllForQuit() {
         for job in jobs.values { job.process?.terminate() }
     }
+
+    private static let watchdog = """
+        parent=$1; shift
+        "$@" &
+        child=$!
+        trap 'kill $child 2>/dev/null' TERM INT
+        while kill -0 $parent 2>/dev/null && kill -0 $child 2>/dev/null; do sleep 1; done
+        kill $child 2>/dev/null
+        wait $child
+        """
 
     // MARK: Files (the app's own folders; nothing here is root's)
 

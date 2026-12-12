@@ -19,6 +19,7 @@ failed=0
 quit() { pkill -f "MacServe Mini.app/Contents/MacOS" 2>/dev/null || true; sleep 2; }
 cleanup() {
   quit
+  pkill -x caddy 2>/dev/null || true
   rm -rf "$SUPPORT/sites.json" "$SUPPORT/dashboard-mini.json" "$SUPPORT/dashboard" "$SUPPORT/Caddyfile"
   [ -f "$PREFS" ] && plutil -remove servicesRunning "$PREFS" 2>/dev/null || true
   killall cfprefsd 2>/dev/null || true
@@ -47,4 +48,16 @@ check "the dashboard page is written" "curl -sf -m 3 http://127.0.0.1:$PORT/ | g
 check "the dashboard's content is written" "curl -sf -m 3 http://127.0.0.1:$PORT/macserv.json | grep -q 'Smoke test'"
 sleep 3
 check "the status is written, with the service running" "curl -sf -m 3 http://127.0.0.1:$PORT/live/status.json | grep -q '\"caddy\":\"running\"'"
+# Quitting stops the web server, and so does the app being force-quit (a watchdog in the job notices).
+count() { pgrep -x caddy | wc -l | tr -d ' '; }
+check "one web server is running" "[ $(count) = 1 ]"
+osascript -e 'tell application "MacServe Mini" to quit' >/dev/null 2>&1 || pkill -TERM -f "MacServe Mini.app/Contents/MacOS"
+sleep 3
+check "quitting the app stops the web server" "[ $(count) = 0 ]"
+open "$APP"; sleep 6
+pkill -9 -f "MacServe Mini.app/Contents/MacOS"; sleep 4
+check "force-quitting the app stops the web server too" "[ $(count) = 0 ]"
+open "$APP"; sleep 8
+check "the next launch starts exactly one web server" "[ $(count) = 1 ]"
+check "and it answers" "curl -sf -m 3 http://127.0.0.1:$PORT/live/status.json"
 exit $failed
