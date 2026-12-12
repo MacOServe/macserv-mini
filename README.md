@@ -25,11 +25,13 @@ What's specific to Mini lives in `Mini/` (entitlements, and the scripts that fet
 ## Trying it
 
 ```sh
-Mini/fetch-caddy.sh           # downloads and checks the pinned Caddy into Vendor/
+Mini/fetch-engine.sh          # downloads and checks the pinned FrankenPHP (Caddy with PHP) into Vendor/
 xcodegen generate
 xcodebuild -scheme MacServ -configuration Debug -derivedDataPath build build
 open "build/Build/Products/Debug/MacServe Mini.app"
 ```
+
+The web server in the app is FrankenPHP (about 210 MB), which gives each website a **Run PHP** switch. `MINI_ENGINE=caddy` (for both `Mini/fetch-engine.sh` and the build) uses plain Caddy instead, about 40 MB and no PHP, which the app notices and then hides the switch.
 
 `Mini/smoke-test.sh` checks, without clicking, that the built app serves a website and its dashboard from inside the sandbox.
 

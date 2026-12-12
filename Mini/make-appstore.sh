@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${TEAM:?set TEAM to your 10-character Team ID}"
 : "${PROFILE:?set PROFILE to the name of the Mac App Store provisioning profile}"
-Mini/fetch-caddy.sh
+Mini/fetch-engine.sh
 xcodegen generate >/dev/null
 rm -rf build/appstore && mkdir -p build/appstore
 xcodebuild archive -scheme MacServ -configuration Release -archivePath build/appstore/MacServeMini.xcarchive \

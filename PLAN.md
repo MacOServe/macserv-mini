@@ -13,7 +13,7 @@
 | Area | What |
 |---|---|
 | Websites | Static sites and virtual hosts from picked folders, via a bundled Caddy |
-| PHP | Bundled PHP-FPM, run as the user |
+| PHP | FrankenPHP (Caddy with PHP built in), embedded and run as the user; a per-website **Run PHP** switch. Done, tested in the sandbox |
 | Databases | SQLite; MariaDB (or Postgres) run as the user, data in the container; backup and restore |
 | HTTPS | Local certificates; Let's Encrypt through network calls |
 | Dashboard | Tile page for sites and apps, with status, shown on the local network (Bonjour `.local`) |

@@ -1,11 +1,16 @@
 #!/bin/bash
-# Xcode build phase: puts Caddy into the app (Contents/Helpers/caddy) and signs it so it runs inside the app's sandbox.
+# Xcode build phase: puts the web server into the app (Contents/Helpers/caddy) and signs it so it runs inside the app's
+# sandbox. FrankenPHP (Caddy with PHP) by default; MINI_ENGINE=caddy for plain Caddy. Contents/Helpers/engine.txt
+# says which, so the app only offers PHP when it's there.
 set -euo pipefail
-src="$SRCROOT/Vendor/caddy"
-[ -x "$src" ] || { echo "error: Vendor/caddy is missing; run scripts/fetch-caddy.sh" >&2; exit 1; }
+engine="${MINI_ENGINE:-frankenphp}"
+src="$SRCROOT/Vendor/$engine"
+[ -x "$src" ] || { echo "error: Vendor/$engine is missing; run Mini/fetch-engine.sh" >&2; exit 1; }
 dest="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
 mkdir -p "$dest"
 install -m 755 "$src" "$dest/caddy"
+mkdir -p "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+echo "$engine" > "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/engine.txt"
 identity="${EXPANDED_CODE_SIGN_IDENTITY:--}"
 # A real identity gets a secure timestamp; ad-hoc signing (local builds) has none.
 timestamp="--timestamp=none"

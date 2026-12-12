@@ -35,7 +35,12 @@ open "$APP"; sleep 3; quit    # makes the container if it's new
 mkdir -p "$SUPPORT/dashboard/www"
 echo "<h1>smoke test</h1>" > "$SUPPORT/dashboard/www/index.html"
 ID=$(uuidgen)
-echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true}]" > "$SUPPORT/sites.json"
+PHP=""
+if grep -q frankenphp "$APP/Contents/Resources/engine.txt" 2>/dev/null; then
+  PHP=',"phpVersion":"built-in"'
+  echo '<?php echo 6 * 7, " ", session_save_path();' > "$SUPPORT/dashboard/www/t.php"
+fi
+echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP}]" > "$SUPPORT/sites.json"
 echo "{\"websiteID\":\"$ID\",\"port\":$PORT,\"title\":\"Smoke test\"}" > "$SUPPORT/dashboard-mini.json"
 plutil -insert servicesRunning -json '["com.macserv.mini.caddy"]' "$PREFS" 2>/dev/null \
   || plutil -replace servicesRunning -json '["com.macserv.mini.caddy"]' "$PREFS"
@@ -48,6 +53,10 @@ check "the dashboard page is written" "curl -sf -m 3 http://127.0.0.1:$PORT/ | g
 check "the dashboard's content is written" "curl -sf -m 3 http://127.0.0.1:$PORT/macserv.json | grep -q 'Smoke test'"
 sleep 3
 check "the status is written, with the service running" "curl -sf -m 3 http://127.0.0.1:$PORT/live/status.json | grep -q '\"caddy\":\"running\"'"
+if [ -n "$PHP" ]; then
+  check "PHP runs inside the sandbox" "curl -sf -m 5 http://127.0.0.1:$PORT/t.php | grep -q '^42 '"
+  check "PHP's session folder is inside the app's container" "curl -sf -m 5 http://127.0.0.1:$PORT/t.php | grep -q Containers/$BUNDLE"
+fi
 # Quitting stops the web server, and so does the app being force-quit (a watchdog in the job notices).
 count() { pgrep -x caddy | wc -l | tr -d ' '; }
 check "one web server is running" "[ $(count) = 1 ]"
