@@ -12,13 +12,23 @@ A small, sandboxed web and app server for your Mac, made for the Mac App Store. 
 
 Everything runs as you, inside the app's sandbox, from folders you pick.
 
-## Trying the spike
+## How it's made
+
+This repository is generated from [MacServ](https://github.com/MacOServe/macserv) by its edition script, using `edition.json` (no system services, so no root helper, Homebrew, containers or file sharing). To refresh it from a MacServ checkout next to this one:
 
 ```sh
-scripts/fetch-caddy.sh        # downloads and checks the pinned Caddy into Vendor/
+../macserv/scripts/make-edition edition.json .
+```
+
+What's specific to Mini lives in `Mini/` (entitlements, and the scripts that fetch Caddy and embed it in the app) and is kept across refreshes. The sandboxed backend (`UserServiceHost`, `BundledPackages` and the Caddy `Web` module) is in MacServ's `App/Mini/`, compiled only when `SYSTEM_SERVICES` is off.
+
+## Trying it
+
+```sh
+Mini/fetch-caddy.sh           # downloads and checks the pinned Caddy into Vendor/
 xcodegen generate
-xcodebuild -scheme MacServeMini -configuration Debug -derivedDataPath build build
+xcodebuild -scheme MacServ -configuration Debug -derivedDataPath build build
 open "build/Build/Products/Debug/MacServe Mini.app"
 ```
 
-Choose a folder, press Start, and open http://localhost:8080/. The app and Caddy are both sandboxed (`Config/*.entitlements`); Caddy is embedded and signed by `scripts/embed-caddy.sh`.
+In the app, open **Web**, then **Settings**, and add a folder as a website. Start it from the Web page and open the address shown.

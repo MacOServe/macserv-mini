@@ -1,0 +1,3 @@
+// Which features this build includes. `scripts/make-edition` writes a cut-down list (and removes
+// the code of features it leaves out).
+MACSERV_FEATURES = 

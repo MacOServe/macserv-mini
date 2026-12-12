@@ -1,11 +1,13 @@
 # XcodeGen spec. Run `xcodegen generate` after adding or removing files; the .xcodeproj is generated.
-name: MacServeMini
+name: MacServ
 
 options:
   bundleIdPrefix: com.macserv
   deploymentTarget:
     macOS: "15.0"
+  createIntermediateGroups: true
 
+# Signing comes from Config/Base.xcconfig, plus Config/Signing.local.xcconfig if present.
 configFiles:
   Debug: Config/Base.xcconfig
   Release: Config/Base.xcconfig
@@ -13,28 +15,100 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # The features in Config/Edition.xcconfig.
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) $(MACSERV_FEATURES)"
+    # Apple silicon only (the README and the Homebrew cask say so); newer Xcodes default to universal.
     ARCHS: arm64
 
+# Reading YAML (app profiles and docker-compose.yml files). Pinned to the commit of release
+# 6.2.2 rather than the tag, because the .xcodeproj (and with it Package.resolved) isn't checked
+# in, and a tag can be moved. To update: `git ls-remote https://github.com/jpsim/Yams refs/tags/<version>`.
+packages:
+  Yams:
+    url: https://github.com/jpsim/Yams
+    revision: a27b21e0c81c5bf42049b897a62aaf387e80f279   # 6.2.2
+
 targets:
-  MacServeMini:
+  MacServ:
     type: application
     platform: macOS
     sources:
       - path: App
+      - path: Shared
+      # The app profiles MacServ comes with.
+      - path: Profiles
+        type: folder
+        buildPhase: resources
+      # Help topics (also the website's help pages).
+      - path: Help
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: Yams
     postCompileScripts:
       - name: Embed Caddy
-        script: '"$SRCROOT/scripts/embed-caddy.sh"'
+        script: '"$SRCROOT/Mini/embed-caddy.sh"'
         basedOnDependencyAnalysis: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.macserv.mini
         PRODUCT_NAME: MacServe Mini
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: MacServe Mini
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
-        MARKETING_VERSION: 0.1.0
-        CURRENT_PROJECT_VERSION: 1
-        CODE_SIGN_ENTITLEMENTS: Config/App.entitlements
-        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_ENTITLEMENTS: Mini/App.entitlements
         # The embed script signs Caddy, which needs the keychain; a sandboxed script can't.
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: MacServe Mini
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 MacServ contributors. Free software under the GNU GPL version 3."
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The release tag is v<this>; a beta is 1.2.0-beta.1, which sorts before 1.2.0.
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        ENABLE_HARDENED_RUNTIME: YES
+
+  MacServTests:
+    type: bundle.unit-test
+    platform: macOS
+    # Logic tests only: they compile the pure code directly rather than hosting the app.
+    sources:
+      - path: Tests
+      - path: Shared
+      - path: App/Config/ConfigTransaction.swift
+      - path: App/Support/HomebrewInfo.swift
+      - path: App/Support/ProcessRunner.swift
+      - path: App/Services/Apache/Config
+      - path: App/Services/PHP/Config
+      - path: App/Certificates/Config
+      - path: App/Monitoring/Model
+      - path: App/Services/MariaDB/Config
+      - path: App/Services/PostgreSQL/Config
+      - path: App/Services/Valkey/Config
+      - path: App/Services/Containers/Config
+      - path: App/Tasks/Config
+      - path: App/Apps/Config
+      - path: App/BuiltIn/SystemInfo.swift
+      - path: App/Backups/Config
+      - path: App/Views/HelpContent.swift
+      - path: Profiles
+        type: folder
+        buildPhase: resources
+      - path: Help
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: Yams
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.macserv.MacServTests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  MacServ:
+    build:
+      targets:
+        MacServ: all
+        MacServTests: [test]
+    test:
+      targets:
+        - MacServTests

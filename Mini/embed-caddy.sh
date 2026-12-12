@@ -7,4 +7,4 @@ dest="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
 mkdir -p "$dest"
 install -m 755 "$src" "$dest/caddy"
 codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --identifier "$PRODUCT_BUNDLE_IDENTIFIER.caddy" \
-  --entitlements "$SRCROOT/Config/Caddy.entitlements" --options runtime --timestamp=none "$dest/caddy"
+  --entitlements "$SRCROOT/Mini/Caddy.entitlements" --options runtime --timestamp=none "$dest/caddy"
