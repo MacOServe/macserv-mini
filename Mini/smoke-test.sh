@@ -44,6 +44,8 @@ PHP=""
 if grep -q frankenphp "$APP/Contents/Resources/engine.txt" 2>/dev/null; then
   PHP=',"phpVersion":"built-in","folderListing":true'
   echo '<?php echo 6 * 7, " ", session_save_path();' > "$SUPPORT/dashboard/www/t.php"
+  # SQLite needs nothing running: a database file in the website's own folder.
+  echo '<?php $d = new PDO("sqlite:" . __DIR__ . "/smoke.sqlite"); $d->exec("create table if not exists t (n integer)"); $d->exec("insert into t values (7)"); echo $d->query("select sum(n) from t")->fetchColumn() >= 7 ? "sqlite ok" : "sqlite wrong";' > "$SUPPORT/dashboard/www/sql.php"
 fi
 SECURE=8098
 LOCKED=$(uuidgen)
@@ -71,6 +73,7 @@ sleep 3
 check "the status is written, with the service running" "curl -sf -m 3 http://127.0.0.1:$PORT/live/status.json | grep -q '\"caddy\":\"running\"'"
 if [ -n "$PHP" ]; then
   check "PHP runs inside the sandbox" "curl -sf -m 5 http://127.0.0.1:$PORT/t.php | grep -q '^42 '"
+  check "PHP keeps a SQLite database in the website's folder" "curl -sf -m 5 http://127.0.0.1:$PORT/sql.php | grep -q 'sqlite ok'"
   check "PHP's session folder is inside the app's container" "curl -sf -m 5 http://127.0.0.1:$PORT/t.php | grep -q Containers/$BUNDLE"
 fi
 # HTTPS: the certificate comes from the app's own authority, which is what the exported certificate is.
