@@ -32,7 +32,7 @@ Containers, SMB/AFP/Time Machine, users and directory services, Homebrew managem
 - Can each bundled app run unmodified in the sandbox (writes, child processes, sockets)? Test one at a time.
 - Sharing code with MacServ: a Swift package for the views, dashboard and catalogue parser, or copy first and extract later.
 - Name and bundle ID (working name: MacServe Mini).
-- Settings still offers a daily check for package updates (carried over from MacServ). Mini has no Homebrew packages, so that option should go, and what's left to check is the app itself (App Store updates it, so probably nothing).
+- ~~Daily check for package updates~~: removed from Mini's Settings (no Homebrew packages). App updates come through the App Store, so Mini has no update check of its own.
 
 ## First step: a spike
 
