@@ -89,6 +89,7 @@ targets:
       - path: App/Apps/Config
       - path: App/BuiltIn/SystemInfo.swift
       - path: App/Backups/Config
+      - path: App/Mini/CaddyfileRenderer.swift
       - path: App/Views/HelpContent.swift
       - path: Profiles
         type: folder
