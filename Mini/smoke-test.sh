@@ -21,7 +21,8 @@ cleanup() {
   quit
   pkill -x caddy 2>/dev/null || true
   pkill -f 'valkey-server 127.0.0.1:6399' 2>/dev/null || true
-  rm -rf "$SUPPORT/data" "$SUPPORT/config" "$SUPPORT/valkey" "$SUPPORT/valkey.json" "$SUPPORT/postgresql" "$SUPPORT/postgresql.json" "$SUPPORT/sites.json" "$SUPPORT/site-logins.json" "$SUPPORT/dashboard-mini.json" "$SUPPORT/dashboard" "$SUPPORT/Caddyfile"
+  rm -f "$CONTAINER/Library/Logs/MacServ Mini/access-"*.log
+  rm -rf "$SUPPORT/data" "$SUPPORT/config" "$SUPPORT/valkey" "$SUPPORT/valkey.json" "$SUPPORT/postgresql" "$SUPPORT/postgresql.json" "$SUPPORT/sites.json" "$SUPPORT/site-logins.json" "$SUPPORT/site-options.json" "$SUPPORT/dashboard-mini.json" "$SUPPORT/dashboard" "$SUPPORT/Caddyfile"
   [ -f "$PREFS" ] && plutil -remove servicesRunning "$PREFS" 2>/dev/null || true
   killall cfprefsd 2>/dev/null || true
 }
@@ -48,8 +49,10 @@ SECURE=8098
 LOCKED=$(uuidgen)
 HASH=$(printf 'secret\nsecret\n' | Vendor/caddy hash-password 2>/dev/null || printf 'secret\nsecret\n' | Vendor/frankenphp hash-password)
 # (Swift writes a dictionary keyed by UUID as a flat array: key, value, key, value.)
+OPTSITE=$(uuidgen)
+echo "[\"$OPTSITE\",{\"accessLog\":true,\"cors\":true,\"cache\":\"never\"}]" > "$SUPPORT/site-options.json"
 echo "[\"$LOCKED\",{\"user\":\"smoke\",\"hash\":\"$HASH\"}]" > "$SUPPORT/site-logins.json"
-echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"port\":8097,\"isEnabled\":true,\"proxyTarget\":\"http://127.0.0.1:$PORT\",\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8095,\"isEnabled\":true,\"domainName\":\"smoke.localhost\",\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8094,\"isEnabled\":true,\"notFoundPage\":\"404.html\",\"redirects\":[{\"id\":\"$(uuidgen)\",\"urlPath\":\"/old/*\",\"target\":\"/macserv.json\",\"permanent\":false}],\"address\":\"127.0.0.1\"},{\"id\":\"$LOCKED\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8096,\"isEnabled\":true,\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
+echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"port\":8097,\"isEnabled\":true,\"proxyTarget\":\"http://127.0.0.1:$PORT\",\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8095,\"isEnabled\":true,\"domainName\":\"smoke.localhost\",\"address\":\"127.0.0.1\"},{\"id\":\"$OPTSITE\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8094,\"isEnabled\":true,\"notFoundPage\":\"404.html\",\"redirects\":[{\"id\":\"$(uuidgen)\",\"urlPath\":\"/old/*\",\"target\":\"/macserv.json\",\"permanent\":false}],\"address\":\"127.0.0.1\"},{\"id\":\"$LOCKED\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8096,\"isEnabled\":true,\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
 echo "{\"websiteID\":\"$ID\",\"port\":$PORT,\"title\":\"Smoke test\"}" > "$SUPPORT/dashboard-mini.json"
 VALKEY=""
 [ -x "$APP/Contents/Helpers/valkey-server" ] && VALKEY=',"com.macserv.mini.valkey"' && echo '{"port":6399}' > "$SUPPORT/valkey.json"
@@ -103,6 +106,13 @@ check "and not to other names" "! curl -sf -m 5 http://127.0.0.1:8095/macserv.js
 # A "not found" page and a redirect.
 check "a missing file shows the website's own page, with the 404 status" "[ \"\$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8094/nope)\" = 404 ] && curl -s -m 5 http://127.0.0.1:8094/nope | grep -q 'custom not found'"
 check "a redirect sends visitors on" "[ \"\$(curl -s -m 5 -o /dev/null -w '%{http_code} %{redirect_url}' http://127.0.0.1:8094/old/page)\" = '302 http://127.0.0.1:8094/macserv.json' ]"
+# Site options: compression, CORS, caching and an access log.
+check "responses are compressed when asked" "curl -s -m 5 -H 'Accept-Encoding: gzip' -D - -o /dev/null http://127.0.0.1:8094/ | grep -qi 'content-encoding: gzip'"
+check "CORS headers are sent" "curl -s -m 5 -D - -o /dev/null http://127.0.0.1:8094/ | grep -qi 'access-control-allow-origin: \\*'"
+check "a CORS preflight is answered" "[ \"\$(curl -s -m 5 -X OPTIONS -o /dev/null -w '%{http_code}' http://127.0.0.1:8094/)\" = 204 ]"
+check "caching is switched off when asked" "curl -s -m 5 -D - -o /dev/null http://127.0.0.1:8094/ | grep -qi 'cache-control: no-store'"
+sleep 1
+check "the access log records requests" "grep -q '8094\\|/nope\\|GET' '$CONTAINER/Library/Logs/MacServ Mini/access-8094.log'"
 # Quitting stops the web server, and so does the app being force-quit (a watchdog in the job notices).
 count() { pgrep -x caddy | wc -l | tr -d ' '; }
 check "one web server is running" "[ $(count) = 1 ]"
