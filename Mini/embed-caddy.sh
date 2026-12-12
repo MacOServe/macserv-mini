@@ -6,5 +6,9 @@ src="$SRCROOT/Vendor/caddy"
 dest="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
 mkdir -p "$dest"
 install -m 755 "$src" "$dest/caddy"
-codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --identifier "$PRODUCT_BUNDLE_IDENTIFIER.caddy" \
-  --entitlements "$SRCROOT/Mini/Caddy.entitlements" --options runtime --timestamp=none "$dest/caddy"
+identity="${EXPANDED_CODE_SIGN_IDENTITY:--}"
+# A real identity gets a secure timestamp; ad-hoc signing (local builds) has none.
+timestamp="--timestamp=none"
+[ "$identity" != "-" ] && timestamp="--timestamp"
+codesign --force --sign "$identity" --identifier "$PRODUCT_BUNDLE_IDENTIFIER.caddy" \
+  --entitlements "$SRCROOT/Mini/Caddy.entitlements" --options runtime $timestamp "$dest/caddy"

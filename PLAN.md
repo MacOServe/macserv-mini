@@ -36,3 +36,13 @@ Containers, SMB/AFP/Time Machine, users and directory services, Homebrew managem
 ## First step: a spike
 
 A sandboxed app that embeds Caddy, serves a picked folder on 8080, starts at login, and builds, signs and notarises with a Mac App Store profile. This shows whether the sandbox, signing and review are workable before more is built.
+
+## Publishing
+
+`Mini/make-appstore.sh` archives and exports the signed package for App Store Connect. It hasn't been run yet. One-time setup in the Apple Developer account:
+
+1. An App ID for `com.macserv.mini`, and an app record in App Store Connect.
+2. An **Apple Distribution** certificate and a **Mac Installer Distribution** certificate (installed in the keychain).
+3. A **Mac App Store** provisioning profile for the App ID (double-click it to install).
+
+Then run it with `TEAM=<team id> PROFILE=<profile name> Mini/make-appstore.sh` and upload with Transporter. Known things for review: the app runs Caddy as a sandboxed child process and serves to the local network (explain this in the review notes), and the licence (GPLv3) needs a decision before submission.
