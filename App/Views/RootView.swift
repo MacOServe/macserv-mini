@@ -3,6 +3,7 @@ import SwiftUI
 enum SidebarItem: Hashable {
     case overview
     case systemInfo
+    case sharing
     case service(String)
     case activity
 }
@@ -41,6 +42,7 @@ struct RootView: View {
                 }
                 Section("This Mac") {
                     Label("System Information", systemImage: "info.circle").tag(SidebarItem.systemInfo)
+                    Label("Sharing", systemImage: "person.2.wave.2").tag(SidebarItem.sharing)
                 }
                 Section("Maintenance") {
                     Label("Activity", systemImage: "list.bullet.rectangle").tag(SidebarItem.activity)
@@ -58,6 +60,8 @@ struct RootView: View {
                 OverviewView(selection: $selection)
             case .systemInfo:
                 SystemInfoView()
+            case .sharing:
+                SharingView()
             case .service(let id):
                 if id == "php", let web = model.controller(id: "apache") {
                     // PHP is a tab of Web.

@@ -41,7 +41,7 @@ if grep -q frankenphp "$APP/Contents/Resources/engine.txt" 2>/dev/null; then
   echo '<?php echo 6 * 7, " ", session_save_path();' > "$SUPPORT/dashboard/www/t.php"
 fi
 SECURE=8098
-echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
+echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"port\":8097,\"isEnabled\":true,\"proxyTarget\":\"http://127.0.0.1:$PORT\",\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
 echo "{\"websiteID\":\"$ID\",\"port\":$PORT,\"title\":\"Smoke test\"}" > "$SUPPORT/dashboard-mini.json"
 plutil -insert servicesRunning -json '["com.macserv.mini.caddy"]' "$PREFS" 2>/dev/null \
   || plutil -replace servicesRunning -json '["com.macserv.mini.caddy"]' "$PREFS"
@@ -63,6 +63,8 @@ ROOT="$SUPPORT/data/caddy/pki/authorities/local/root.crt"
 check "HTTPS answers (certificate not checked)" "curl -skf -m 5 https://localhost:$SECURE/"
 check "the authority's certificate was made" "[ -f '$ROOT' ]"
 check "HTTPS is trusted with that certificate" "curl -sf -m 5 --cacert '$ROOT' https://localhost:$SECURE/"
+# A forwarding website passes requests on to another program (here, the first website).
+check "a forwarding website reaches the other program" "curl -sf -m 5 http://127.0.0.1:8097/macserv.json | grep -q 'Smoke test'"
 # Quitting stops the web server, and so does the app being force-quit (a watchdog in the job notices).
 count() { pgrep -x caddy | wc -l | tr -d ' '; }
 check "one web server is running" "[ $(count) = 1 ]"
