@@ -5,7 +5,9 @@
 #
 #   Mini/smoke-test.sh [path to MacServ Mini.app]    (default: the Debug build)
 #
-# It removes what it added, and quits the app, when it's done.
+# It quits the app first (and when it's done). It replaces the app's websites and settings while it runs,
+# so it keeps a copy of yours in a temporary folder and puts them back afterwards. Don't run it while the
+# app is doing something you care about.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 APP="${1:-build/Build/Products/Debug/MacServ Mini.app}"
@@ -15,16 +17,29 @@ SUPPORT="$CONTAINER/Library/Application Support/MacServ"
 PREFS="$CONTAINER/Library/Preferences/$BUNDLE.plist"
 PORT=8099
 failed=0
+BACKUP=$(mktemp -d)
+# What the test replaces, relative to the container.
+MINE=("Library/Application Support/MacServ" "Library/Preferences/$BUNDLE.plist")
 
 quit() { pkill -f "MacServ Mini.app/Contents/MacOS" 2>/dev/null || true; sleep 2; }
+# This app's own web server only (not another Caddy on this Mac): the process's program path, without its arguments.
+caddy_pids() { ps -axo pid=,comm= | awk '/MacServ Mini.app\/Contents\/Helpers\/caddy$/ {print $1}'; }
+BACKED_UP=0
+restore() {
+  [ "$BACKED_UP" = 1 ] || { rm -rf "$BACKUP"; return; }   # nothing was touched, so nothing to put back
+  for item in "${MINE[@]}"; do
+    rm -rf "$CONTAINER/$item"
+    [ -e "$BACKUP/$item" ] && mkdir -p "$(dirname "$CONTAINER/$item")" && cp -Rp "$BACKUP/$item" "$CONTAINER/$item"
+  done
+  killall cfprefsd 2>/dev/null || true
+  rm -rf "$BACKUP"
+}
 cleanup() {
   quit
-  pkill -x caddy 2>/dev/null || true
+  caddy_pids | xargs kill 2>/dev/null || true
   pkill -f 'valkey-server 127.0.0.1:6399' 2>/dev/null || true
   rm -f "$CONTAINER/Library/Logs/MacServ Mini/access-"*.log
-  rm -rf "$SUPPORT/data" "$SUPPORT/config" "$SUPPORT/valkey" "$SUPPORT/valkey.json" "$SUPPORT/postgresql" "$SUPPORT/postgresql.json" "$SUPPORT/sites.json" "$SUPPORT/site-logins.json" "$SUPPORT/site-options.json" "$SUPPORT/dashboard-mini.json" "$SUPPORT/dashboard" "$SUPPORT/Caddyfile"
-  [ -f "$PREFS" ] && plutil -remove servicesRunning "$PREFS" 2>/dev/null || true
-  killall cfprefsd 2>/dev/null || true
+  restore
 }
 # (Valkey renames its process, so it's found by its command line.)
 vcount() { pgrep -f 'valkey-server 127.0.0.1:6399' | wc -l | tr -d ' '; }
@@ -36,6 +51,11 @@ trap cleanup EXIT
 [ -d "$APP" ] || { echo "No app at $APP; build it first." >&2; exit 2; }
 quit
 open "$APP"; sleep 3; quit    # makes the container if it's new
+for item in "${MINE[@]}"; do
+  [ -e "$CONTAINER/$item" ] && mkdir -p "$(dirname "$BACKUP/$item")" && cp -Rp "$CONTAINER/$item" "$BACKUP/$item"
+done
+BACKED_UP=1
+rm -rf "$SUPPORT/data" "$SUPPORT/config" "$SUPPORT/valkey" "$SUPPORT/postgresql" "$SUPPORT/Caddyfile"
 mkdir -p "$SUPPORT/dashboard/www"
 echo "<h1>smoke test</h1>" > "$SUPPORT/dashboard/www/index.html"
 echo "<h1>custom not found</h1>" > "$SUPPORT/dashboard/www/404.html"
@@ -117,7 +137,7 @@ check "caching is switched off when asked" "curl -s -m 5 -D - -o /dev/null http:
 sleep 1
 check "the access log records requests" "grep -q '8094\\|/nope\\|GET' '$CONTAINER/Library/Logs/MacServ Mini/access-8094.log'"
 # Quitting stops the web server, and so does the app being force-quit (a watchdog in the job notices).
-count() { pgrep -x caddy | wc -l | tr -d ' '; }
+count() { caddy_pids | wc -l | tr -d ' '; }
 check "one web server is running" "[ $(count) = 1 ]"
 osascript -e 'tell application "MacServ Mini" to quit' >/dev/null 2>&1 || pkill -TERM -f "MacServ Mini.app/Contents/MacOS"
 sleep 3
