@@ -92,6 +92,7 @@ targets:
       - path: App/Mini/ValkeyClient.swift
       - path: App/Mini/SiteBackup.swift
       - path: App/Mini/DatabaseProbe.swift
+      - path: App/Mini/ProxyPresets.swift
       - path: App/Views/HelpContent.swift
       - path: Profiles
         type: folder
