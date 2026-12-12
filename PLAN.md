@@ -38,6 +38,8 @@ Containers, SMB/AFP/Time Machine, users and directory services, Homebrew managem
 
 - Tab order (Overview, Settings, Graphs, Logs: Graphs next to Logs) is changed in the shared `ServiceDetailView` (so the full MacServ has it too), and the log viewer now starts scrolled to the left. Check any other MacServ app or edition that has its own copy of these screens and change it to match.
 
+Ported to the full MacServ (shared code, 2026-12-12): CORS and browser caching per website, Back Up Folder, the framework menu for app (proxy) websites, the `::1` listen fix for "this Mac only" sites, a windowless login launch, "Caching" as the Valkey name, and System Information under Maintenance. Mini's own pages (Websites, Databases, Sharing) have no full-edition twin.
+
 ## Parked: PostgreSQL
 
 Built and wired in (`Mini/fetch-postgres.sh`, `App/Mini/PostgresMiniModule.swift`; the app offers it only if `Vendor/postgres` exists), but **it can't run in the App Sandbox**: PostgreSQL always creates a small System V shared-memory segment (the interlock that stops two servers using one data folder), even with `shared_memory_type = mmap`, and the sandbox denies it (`shmget: Operation not permitted`, seen when `initdb` runs). Options: patch `sysv_shmem.c` to use a file lock instead (small, but a fork of PostgreSQL to keep up), or leave databases to MariaDB/SQLite. Also found on the way: bundled libraries must be re-pointed with `install_name_tool`, and ad-hoc signed builds need library validation off.

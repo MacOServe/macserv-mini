@@ -3,7 +3,8 @@ import Testing
 
 struct ProxyPresetsTests {
     @Test func everyPresetIsAUsablePortAndNamedOnce() {
-        #expect(ProxyPresets.all.allSatisfy { (1024...65535).contains($0.port) && CaddyfileRenderer.normalizedTarget("\($0.port)") != nil })
+        #expect(ProxyPresets.all.allSatisfy { (1024...65535).contains($0.port) })
+        #expect(ProxyPresets.all.allSatisfy { CaddyfileRenderer.normalizedTarget("\($0.port)") != nil })
         #expect(Set(ProxyPresets.all.map(\.name)).count == ProxyPresets.all.count)
     }
 

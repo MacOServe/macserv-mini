@@ -43,12 +43,12 @@ struct RootView: View {
                     }
                 }
                 Section("This Mac") {
-                    Label("System Information", systemImage: "info.circle").tag(SidebarItem.systemInfo)
                     Label("Websites", systemImage: "globe.badge.chevron.backward").tag(SidebarItem.websites)
                     Label("Sharing", systemImage: "person.2.wave.2").tag(SidebarItem.sharing)
                     Label("Databases", systemImage: "cylinder.split.1x2").tag(SidebarItem.databases)
                 }
                 Section("Maintenance") {
+                    Label("System Information", systemImage: "info.circle").tag(SidebarItem.systemInfo)
                     Label("Activity", systemImage: "list.bullet.rectangle").tag(SidebarItem.activity)
                     SettingsLink {
                         Label("Settings…", systemImage: "gearshape")
