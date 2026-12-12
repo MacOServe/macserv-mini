@@ -37,7 +37,7 @@ echo "<h1>smoke test</h1>" > "$SUPPORT/dashboard/www/index.html"
 ID=$(uuidgen)
 PHP=""
 if grep -q frankenphp "$APP/Contents/Resources/engine.txt" 2>/dev/null; then
-  PHP=',"phpVersion":"built-in"'
+  PHP=',"phpVersion":"built-in","folderListing":true'
   echo '<?php echo 6 * 7, " ", session_save_path();' > "$SUPPORT/dashboard/www/t.php"
 fi
 echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP}]" > "$SUPPORT/sites.json"
