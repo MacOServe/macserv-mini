@@ -4,6 +4,7 @@ enum SidebarItem: Hashable {
     case overview
     case systemInfo
     case sharing
+    case databases
     case service(String)
     case activity
 }
@@ -43,6 +44,7 @@ struct RootView: View {
                 Section("This Mac") {
                     Label("System Information", systemImage: "info.circle").tag(SidebarItem.systemInfo)
                     Label("Sharing", systemImage: "person.2.wave.2").tag(SidebarItem.sharing)
+                    Label("Databases", systemImage: "cylinder.split.1x2").tag(SidebarItem.databases)
                 }
                 Section("Maintenance") {
                     Label("Activity", systemImage: "list.bullet.rectangle").tag(SidebarItem.activity)
@@ -62,6 +64,8 @@ struct RootView: View {
                 SystemInfoView()
             case .sharing:
                 SharingView()
+            case .databases:
+                DatabasesView()
             case .service(let id):
                 if id == "php", let web = model.controller(id: "apache") {
                     // PHP is a tab of Web.
