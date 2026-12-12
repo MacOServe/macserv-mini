@@ -17,3 +17,12 @@ timestamp="--timestamp=none"
 [ "$identity" != "-" ] && timestamp="--timestamp"
 codesign --force --sign "$identity" --identifier "$PRODUCT_BUNDLE_IDENTIFIER.caddy" \
   --entitlements "$SRCROOT/Mini/Caddy.entitlements" --options runtime $timestamp "$dest/caddy"
+
+# Valkey (Mini/fetch-valkey.sh), if it was built: the app offers it only when it's in here.
+if [ -x "$SRCROOT/Vendor/valkey-server" ]; then
+  install -m 755 "$SRCROOT/Vendor/valkey-server" "$dest/valkey-server"
+  codesign --force --sign "$identity" --identifier "$PRODUCT_BUNDLE_IDENTIFIER.valkey" \
+    --entitlements "$SRCROOT/Mini/Caddy.entitlements" --options runtime $timestamp "$dest/valkey-server"
+else
+  rm -f "$dest/valkey-server"
+fi

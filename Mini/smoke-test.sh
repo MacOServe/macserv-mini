@@ -20,10 +20,13 @@ quit() { pkill -f "MacServ Mini.app/Contents/MacOS" 2>/dev/null || true; sleep 2
 cleanup() {
   quit
   pkill -x caddy 2>/dev/null || true
-  rm -rf "$SUPPORT/data" "$SUPPORT/config" "$SUPPORT/sites.json" "$SUPPORT/site-logins.json" "$SUPPORT/dashboard-mini.json" "$SUPPORT/dashboard" "$SUPPORT/Caddyfile"
+  pkill -f 'valkey-server 127.0.0.1:6399' 2>/dev/null || true
+  rm -rf "$SUPPORT/data" "$SUPPORT/config" "$SUPPORT/valkey" "$SUPPORT/valkey.json" "$SUPPORT/sites.json" "$SUPPORT/site-logins.json" "$SUPPORT/dashboard-mini.json" "$SUPPORT/dashboard" "$SUPPORT/Caddyfile"
   [ -f "$PREFS" ] && plutil -remove servicesRunning "$PREFS" 2>/dev/null || true
   killall cfprefsd 2>/dev/null || true
 }
+# (Valkey renames its process, so it's found by its command line.)
+vcount() { pgrep -f 'valkey-server 127.0.0.1:6399' | wc -l | tr -d ' '; }
 check() { # description, command
   if eval "$2" >/dev/null 2>&1; then echo "ok   $1"; else echo "FAIL $1"; failed=1; fi
 }
@@ -47,8 +50,10 @@ HASH=$(printf 'secret\nsecret\n' | Vendor/caddy hash-password 2>/dev/null || pri
 echo "[\"$LOCKED\",{\"user\":\"smoke\",\"hash\":\"$HASH\"}]" > "$SUPPORT/site-logins.json"
 echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"port\":8097,\"isEnabled\":true,\"proxyTarget\":\"http://127.0.0.1:$PORT\",\"address\":\"127.0.0.1\"},{\"id\":\"$LOCKED\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8096,\"isEnabled\":true,\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
 echo "{\"websiteID\":\"$ID\",\"port\":$PORT,\"title\":\"Smoke test\"}" > "$SUPPORT/dashboard-mini.json"
-plutil -insert servicesRunning -json '["com.macserv.mini.caddy"]' "$PREFS" 2>/dev/null \
-  || plutil -replace servicesRunning -json '["com.macserv.mini.caddy"]' "$PREFS"
+VALKEY=""
+[ -x "$APP/Contents/Helpers/valkey-server" ] && VALKEY=',"com.macserv.mini.valkey"' && echo '{"port":6399}' > "$SUPPORT/valkey.json"
+plutil -insert servicesRunning -json "[\"com.macserv.mini.caddy\"$VALKEY]" "$PREFS" 2>/dev/null \
+  || plutil -replace servicesRunning -json "[\"com.macserv.mini.caddy\"$VALKEY]" "$PREFS"
 killall cfprefsd 2>/dev/null || true
 open "$APP"
 for _ in $(seq 1 20); do curl -sf -m 2 "http://127.0.0.1:$PORT/live/status.json" >/dev/null && break; sleep 1; done
@@ -73,12 +78,22 @@ check "a forwarding website reaches the other program" "curl -sf -m 5 http://127
 check "a website with a password refuses a visitor without it" "[ \"\$(curl -s -o /dev/null -w '%{http_code}' -m 5 http://127.0.0.1:8096/)\" = 401 ]"
 check "and lets in the right user name and password" "curl -sf -m 5 -u smoke:secret http://127.0.0.1:8096/"
 check "and refuses a wrong password" "[ \"\$(curl -s -o /dev/null -w '%{http_code}' -m 5 -u smoke:wrong http://127.0.0.1:8096/)\" = 401 ]"
+# Valkey, when it's in the app: it answers with its password and not without.
+if [ -n "$VALKEY" ]; then
+  for _ in $(seq 1 15); do [ -f "$SUPPORT/valkey/password" ] && break; sleep 1; done
+  PW=$(cat "$SUPPORT/valkey/password" 2>/dev/null)
+  ask() { printf "$1" | nc -w 2 127.0.0.1 6399; }
+  check "Valkey answers PING with its password" "ask 'AUTH $PW\\r\\nPING\\r\\n' | grep -q PONG"
+  check "Valkey refuses a connection without the password" "ask 'PING\\r\\n' | grep -q NOAUTH"
+  check "Valkey is running as one process" "[ \$(vcount) = 1 ]"
+fi
 # Quitting stops the web server, and so does the app being force-quit (a watchdog in the job notices).
 count() { pgrep -x caddy | wc -l | tr -d ' '; }
 check "one web server is running" "[ $(count) = 1 ]"
 osascript -e 'tell application "MacServ Mini" to quit' >/dev/null 2>&1 || pkill -TERM -f "MacServ Mini.app/Contents/MacOS"
 sleep 3
 check "quitting the app stops the web server" "[ $(count) = 0 ]"
+[ -n "$VALKEY" ] && check "and Valkey" "[ \$(vcount) = 0 ]"
 open "$APP"; sleep 6
 pkill -9 -f "MacServ Mini.app/Contents/MacOS"; sleep 4
 check "force-quitting the app stops the web server too" "[ $(count) = 0 ]"

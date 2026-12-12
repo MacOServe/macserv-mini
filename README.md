@@ -25,6 +25,7 @@ What's specific to Mini lives in `Mini/` (entitlements, and the scripts that fet
 ## Trying it
 
 ```sh
+Mini/fetch-valkey.sh          # builds Valkey 9.2.2 from its official source (hash-checked) into Vendor/; the app offers Valkey only if it was built
 Mini/fetch-engine.sh          # downloads and checks the pinned FrankenPHP (Caddy with PHP) into Vendor/
 xcodegen generate
 xcodebuild -scheme MacServ -configuration Debug -derivedDataPath build build
