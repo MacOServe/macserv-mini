@@ -34,6 +34,10 @@ Containers, SMB/AFP/Time Machine, users and directory services, Homebrew managem
 - Name and bundle ID (working name: MacServ Mini).
 - ~~Daily check for package updates~~: removed from Mini's Settings (no Homebrew packages). App updates come through the App Store, so Mini has no update check of its own.
 
+## To do in the other apps
+
+- Tab order (Overview, Settings, Graphs, Logs: Graphs next to Logs) is changed in the shared `ServiceDetailView` (so the full MacServ has it too), and the log viewer now starts scrolled to the left. Check any other MacServ app or edition that has its own copy of these screens and change it to match.
+
 ## Parked: PostgreSQL
 
 Built and wired in (`Mini/fetch-postgres.sh`, `App/Mini/PostgresMiniModule.swift`; the app offers it only if `Vendor/postgres` exists), but **it can't run in the App Sandbox**: PostgreSQL always creates a small System V shared-memory segment (the interlock that stops two servers using one data folder), even with `shared_memory_type = mmap`, and the sandbox denies it (`shmget: Operation not permitted`, seen when `initdb` runs). Options: patch `sysv_shmem.c` to use a file lock instead (small, but a fork of PostgreSQL to keep up), or leave databases to MariaDB/SQLite. Also found on the way: bundled libraries must be re-pointed with `install_name_tool`, and ad-hoc signed builds need library validation off.

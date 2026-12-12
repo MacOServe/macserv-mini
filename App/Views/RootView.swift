@@ -69,7 +69,7 @@ struct RootView: View {
             case .databases:
                 DatabasesView()
             case .websites:
-                WebsitesView()
+                WebsitesView(selection: $selection)
             case .service(let id):
                 if id == "php", let web = model.controller(id: "apache") {
                     // PHP is a tab of Web.

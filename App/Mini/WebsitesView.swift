@@ -4,6 +4,7 @@ import SwiftUI
 /// Every website at a glance: whether it's answering, and a button to open it or copy its link.
 struct WebsitesView: View {
     @Environment(AppModel.self) private var model
+    @Binding var selection: SidebarItem?
     @State private var up: Set<Int> = []
 
     private var web: CaddyModule? { model.controller(id: "caddy")?.module as? CaddyModule }
@@ -26,6 +27,8 @@ struct WebsitesView: View {
                             Text(link).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                         }
                         Spacer()
+                        Button("Settings") { ServiceNavigation.open("caddy", tab: .settings, site: site.id, selection: $selection) }
+                            .help("Change this website in Web's settings")
                         Button("Copy Link") {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(link, forType: .string)
@@ -35,7 +38,11 @@ struct WebsitesView: View {
                     }
                 }
             } header: {
-                Text("Websites")
+                HStack {
+                    Text("Websites")
+                    Spacer()
+                    Button("Add a Website…") { ServiceNavigation.open("caddy", tab: .settings, selection: $selection) }.buttonStyle(.link)
+                }
             } footer: {
                 Text("Green means the website is answering now.").foregroundStyle(.secondary)
             }
