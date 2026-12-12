@@ -51,5 +51,6 @@
     "Tests/TaskTests.swift",
     "Tests/ReviewFixesTests.swift",
     "Tests/SafeFilesTests.swift"
-  ]
+  ],
+  "overlay": "Mini/Overlay"
 }

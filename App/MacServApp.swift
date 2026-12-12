@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct MacServApp: App {
+    @NSApplicationDelegateAdaptor(LoginLaunchDelegate.self) private var loginDelegate
     @State private var model = AppModel()
     @AppStorage("showMenuBarExtra") private var showMenuBarExtra = true
 
@@ -10,7 +11,10 @@ struct MacServApp: App {
             RootView()
                 .environment(model)
                 .frame(minWidth: 900, minHeight: 560)
-                .task { await model.start() }
+                .task {
+                    await model.start()
+                    LoginLaunchDelegate.hideWindowIfStartedAtLogin()
+                }
         }
 
         Settings {
