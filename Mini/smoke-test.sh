@@ -37,6 +37,7 @@ quit
 open "$APP"; sleep 3; quit    # makes the container if it's new
 mkdir -p "$SUPPORT/dashboard/www"
 echo "<h1>smoke test</h1>" > "$SUPPORT/dashboard/www/index.html"
+echo "<h1>custom not found</h1>" > "$SUPPORT/dashboard/www/404.html"
 ID=$(uuidgen)
 PHP=""
 if grep -q frankenphp "$APP/Contents/Resources/engine.txt" 2>/dev/null; then
@@ -48,7 +49,7 @@ LOCKED=$(uuidgen)
 HASH=$(printf 'secret\nsecret\n' | Vendor/caddy hash-password 2>/dev/null || printf 'secret\nsecret\n' | Vendor/frankenphp hash-password)
 # (Swift writes a dictionary keyed by UUID as a flat array: key, value, key, value.)
 echo "[\"$LOCKED\",{\"user\":\"smoke\",\"hash\":\"$HASH\"}]" > "$SUPPORT/site-logins.json"
-echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"port\":8097,\"isEnabled\":true,\"proxyTarget\":\"http://127.0.0.1:$PORT\",\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8095,\"isEnabled\":true,\"domainName\":\"smoke.localhost\",\"address\":\"127.0.0.1\"},{\"id\":\"$LOCKED\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8096,\"isEnabled\":true,\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
+echo "[{\"id\":\"$ID\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$PORT,\"isEnabled\":true$PHP},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":$SECURE,\"isEnabled\":true,\"https\":true,\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"port\":8097,\"isEnabled\":true,\"proxyTarget\":\"http://127.0.0.1:$PORT\",\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8095,\"isEnabled\":true,\"domainName\":\"smoke.localhost\",\"address\":\"127.0.0.1\"},{\"id\":\"$(uuidgen)\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8094,\"isEnabled\":true,\"notFoundPage\":\"404.html\",\"redirects\":[{\"id\":\"$(uuidgen)\",\"urlPath\":\"/old/*\",\"target\":\"/macserv.json\",\"permanent\":false}],\"address\":\"127.0.0.1\"},{\"id\":\"$LOCKED\",\"documentRoot\":\"$SUPPORT/dashboard/www\",\"port\":8096,\"isEnabled\":true,\"address\":\"127.0.0.1\"}]" > "$SUPPORT/sites.json"
 echo "{\"websiteID\":\"$ID\",\"port\":$PORT,\"title\":\"Smoke test\"}" > "$SUPPORT/dashboard-mini.json"
 VALKEY=""
 [ -x "$APP/Contents/Helpers/valkey-server" ] && VALKEY=',"com.macserv.mini.valkey"' && echo '{"port":6399}' > "$SUPPORT/valkey.json"
@@ -99,6 +100,9 @@ fi
 # A website with a host name answers to that name only.
 check "a host-named website answers to its name" "curl -sf -m 5 http://smoke.localhost:8095/macserv.json | grep -q 'Smoke test'"
 check "and not to other names" "! curl -sf -m 5 http://127.0.0.1:8095/macserv.json | grep -q 'Smoke test'"
+# A "not found" page and a redirect.
+check "a missing file shows the website's own page, with the 404 status" "[ \"\$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8094/nope)\" = 404 ] && curl -s -m 5 http://127.0.0.1:8094/nope | grep -q 'custom not found'"
+check "a redirect sends visitors on" "[ \"\$(curl -s -m 5 -o /dev/null -w '%{http_code} %{redirect_url}' http://127.0.0.1:8094/old/page)\" = '302 http://127.0.0.1:8094/macserv.json' ]"
 # Quitting stops the web server, and so does the app being force-quit (a watchdog in the job notices).
 count() { pgrep -x caddy | wc -l | tr -d ' '; }
 check "one web server is running" "[ $(count) = 1 ]"
