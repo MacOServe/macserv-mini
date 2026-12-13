@@ -2,7 +2,9 @@
 
 A small, sandboxed web and app server for your Mac, made for the Mac App Store. The companion to [MacServ](https://github.com/MacOServe/macserv), without the system-wide parts: no root helper, no Homebrew, no containers.
 
-**Status:** planning. Nothing is built yet; see [PLAN.md](PLAN.md).
+**Status:** working but not yet on the Mac App Store. It serves websites (HTTPS, passwords, redirects, forwarding to apps), runs PHP and Valkey (as "Caching"), and detects databases already on your Mac. See [PLAN.md](PLAN.md) for what's left, and [Mini/TESTING.md](Mini/TESTING.md) for a hand-testing checklist.
+
+**This repository is generated.** Its source is [MacServ](https://github.com/MacOServe/macserv), cut down by `scripts/make-edition` with this repository's `edition.json`. Send changes and pull requests to MacServ, not here: they'd be overwritten the next time this copy is regenerated.
 
 ## What it's for
 
