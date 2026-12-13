@@ -37,3 +37,7 @@ The web server in the app is FrankenPHP (about 210 MB), which gives each website
 `Mini/smoke-test.sh` checks, without clicking, that the built app serves a website and its dashboard from inside the sandbox.
 
 In the app, open **Web**, then **Settings**, and add a folder as a website. Start it from the Web page and open the address shown.
+
+## Licence
+
+Apache License 2.0 (see LICENSE and NOTICE). The app bundles other open-source software under its own licences: Caddy (Apache 2.0), FrankenPHP (MIT) with PHP (PHP licence) and Valkey (BSD 3-clause).

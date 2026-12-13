@@ -56,4 +56,4 @@ A sandboxed app that embeds Caddy, serves a picked folder on 8080, starts at log
 2. An **Apple Distribution** certificate and a **Mac Installer Distribution** certificate (installed in the keychain).
 3. A **Mac App Store** provisioning profile for the App ID (double-click it to install).
 
-Then run it with `TEAM=<team id> PROFILE=<profile name> Mini/make-appstore.sh` and upload with Transporter. Known things for review: the app runs Caddy as a sandboxed child process and serves to the local network (explain this in the review notes), and the licence (GPLv3) needs a decision before submission.
+Then run it with `TEAM=<team id> PROFILE=<profile name> Mini/make-appstore.sh` and upload with Transporter. Known things for review: the app runs Caddy as a sandboxed child process and serves to the local network (explain this in the review notes).
