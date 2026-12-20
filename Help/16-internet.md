@@ -12,6 +12,6 @@ To make a website public, the internet has to be able to find your Mac.
 
 ## Tips
 
-- MacServ Mini's HTTPS uses its own certificate authority, which other people's browsers don't trust, so a website open to the internet still carries plain HTTP for most visitors. Don't put anything private on it, and use a password only on your own network.
+- MacServ Mini's HTTPS uses its own certificate authority, which other people's browsers don't trust (they show a warning). A website open to the internet is best kept to public content, and passwords belong on your own network.
 - Some internet providers block port 80 or don't give you a public address. Their support pages say so.
 - Only open the ports you need.
