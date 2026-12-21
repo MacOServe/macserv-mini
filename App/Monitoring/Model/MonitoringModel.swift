@@ -176,7 +176,7 @@ enum AlertRules {
                     id: "updates-\(service.name)-\(service.outdatedPackages.joined(separator: ","))",
                     severity: .info,
                     title: "Updates for \(service.name)",
-                    message: "\(service.outdatedPackages.joined(separator: ", ")) can be upgraded. Use Upgrade on the service's Overview; MacServ checks it and rolls back if it fails."
+                    message: "\(service.outdatedPackages.joined(separator: ", ")) can be upgraded. Open Homebrew (under Maintenance) and click Upgrade MacServ's Packages; MacServ checks each service afterwards and rolls back if it fails."
                 ))
             }
         }
